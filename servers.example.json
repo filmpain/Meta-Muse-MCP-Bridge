@@ -1,0 +1,26 @@
+{
+  "port": 8765,
+  "tailscale": true,
+  "startupTimeoutSeconds": 60,
+  "servers": {
+    "resolve": {
+      "macos": {
+        "command": "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Applications/ResolveMCP",
+        "args": []
+      },
+      "windows": {
+        "command": "",
+        "args": []
+      },
+      "blockTools": ["run_script_unsafe"]
+    },
+    "resolve-community": {
+      "disabled": true,
+      "command": "",
+      "args": [],
+      "env": {
+        "RESOLVE_SCRIPT_API": "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting"
+      }
+    }
+  }
+}

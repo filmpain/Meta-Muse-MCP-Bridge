@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse Bridge</title>
+<style>
+  :root {
+    --bg: #f4f2ee; --card: #fff; --ink: #1d1b18; --muted: #6b665e; --line: #e2ded6;
+    --accent: #2f5d50; --accent-ink: #fff; --ok: #2e7d4f; --warn: #b26a00; --bad: #b3261e; --off: #a9a39a;
+    --field: #faf9f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161513; --card: #211f1c; --ink: #efece6; --muted: #a39d92; --line: #35322d;
+      --accent: #7fc4ae; --accent-ink: #10201b; --ok: #6fcf97; --warn: #f0b354; --bad: #f2867f; --off: #6b665e;
+      --field: #1a1917; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--line); font-size: 13px; font-weight: 600; background: var(--card); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  button { font: inherit; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 7px 13px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 11px 22px; font-size: 16px; }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: 0.55; cursor: default; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+  .muted { color: var(--muted); font-size: 13.5px; }
+  .hero p { margin: 0; }
+  .hero .headline { font-size: 17px; font-weight: 600; }
+  .app { padding: 14px 0; border-top: 1px solid var(--line); }
+  .app:first-of-type { border-top: 0; padding-top: 0; }
+  .app .name { font-weight: 600; }
+  .url { font: 12.5px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--muted);
+    overflow-wrap: anywhere; margin-top: 4px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+  input[type=text], textarea { width: 100%; font: 13.5px ui-monospace, Menlo, Consolas, monospace; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); }
+  textarea { min-height: 62px; resize: vertical; }
+  details summary { cursor: pointer; font-weight: 600; }
+  ol { margin: 0; padding-left: 20px; } ol li { margin: 4px 0; }
+  pre { font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; background: var(--field); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px; overflow: auto; max-height: 260px; margin: 12px 0 0; white-space: pre-wrap; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90vw; opacity: 0; pointer-events: none; transition: opacity .2s; white-space: pre-wrap; }
+  #toast.show { opacity: 1; }
+  .guide > summary { font-size: 17px; }
+  .guide .progress { font-weight: 400; color: var(--muted); font-size: 13.5px; margin-left: 8px; }
+  .steps { list-style: none; margin: 14px 0 0; padding: 0; }
+  .steps > li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .badge { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line);
+    display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .badge.done { background: var(--ok); border-color: var(--ok); color: var(--card); }
+  .steps .title { font-weight: 600; }
+  .steps .state { font-size: 13px; color: var(--muted); margin-left: 6px; font-weight: 400; }
+  .steps .body { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .steps .body ul { margin: 6px 0 0; padding-left: 18px; } .steps .body li { margin: 3px 0; }
+  .steps .body b { color: var(--ink); font-weight: 600; }
+  .steps a { color: var(--accent); }
+  .steps label.tick { display: inline-flex; gap: 8px; align-items: center; margin: 8px 0 0; font-weight: 500; color: var(--ink); cursor: pointer; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Muse Bridge</h1>
+    <span class="pill" role="status"><span class="dot" id="pillDot"></span><span id="pillText">Checking…</span></span>
+  </header>
+
+  <section class="card">
+    <details class="guide" id="guide">
+      <summary>Getting started <span class="progress" id="guideProgress"></span></summary>
+      <ol class="steps" id="guideSteps"></ol>
+    </details>
+  </section>
+
+  <section class="card hero hidden" id="setupCard">
+    <p class="headline">First, a one-time setup</p>
+    <p class="muted" style="margin:6px 0 16px">Installs the bridge's helper into its own private folder and creates your secret token. Takes about a minute and needs an internet connection.</p>
+    <button class="primary" id="setupBtn">Set up Muse Bridge</button>
+  </section>
+
+  <div id="mainUI" class="hidden">
+    <section class="card hero">
+      <div class="row">
+        <div class="grow">
+          <p class="headline" id="headline"></p>
+          <p class="muted" id="subline"></p>
+        </div>
+        <button class="primary" id="powerBtn"></button>
+      </div>
+      <p class="muted hidden" id="restartNote" style="margin-top:12px">Your changes apply after a restart. <button id="restartBtn">Restart now</button></p>
+    </section>
+
+    <section class="card">
+      <h2>Apps</h2>
+      <div id="apps"></div>
+      <details style="margin-top:14px" id="addBox">
+        <summary>Add an app</summary>
+        <label for="fName">Name</label>
+        <input type="text" id="fName" placeholder="blender" autocomplete="off" spellcheck="false">
+        <label for="fCmd">MCP server program (full path, or a command like npx)</label>
+        <input type="text" id="fCmd" autocomplete="off" spellcheck="false">
+        <label for="fArgs">Arguments, one per line (optional)</label>
+        <textarea id="fArgs" spellcheck="false"></textarea>
+        <label for="fEnv">Environment settings, one NAME=value per line (optional)</label>
+        <textarea id="fEnv" spellcheck="false"></textarea>
+        <label for="fBlock">Tools Muse must never use, separated by commas (optional)</label>
+        <input type="text" id="fBlock" autocomplete="off" spellcheck="false">
+        <div class="row" style="margin-top:14px"><button id="saveBtn">Save app</button><span class="muted" id="formMsg"></span></div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Connect Muse</h2>
+      <ol>
+        <li>Start the bridge above.</li>
+        <li>Copy an app's address from the Apps list and add it in Muse as a connector.</li>
+        <li>Copy the token and paste it into Muse's secure token field. <button id="tokenBtn">Copy token</button></li>
+      </ol>
+      <p class="muted" style="margin:12px 0 0">The token is never shown on screen. If it may have leaked, <button id="rotateBtn">make a new token</button></p>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>Details and log</summary>
+        <p class="muted" id="details" style="margin:12px 0 0"></p>
+        <pre id="log"></pre>
+      </details>
+    </section>
+  </div>
+</main>
+<div id="toast" role="alert"></div>
+
+<script>
+const KEY = "__UI_KEY__";
+const $ = id => document.getElementById(id);
+let busy = false, state = null, needsRestart = false, armed = null;
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: Object.assign({"X-Bridge-Key": KEY}, body ? {"Content-Type": "application/json"} : {}),
+    body: body ? JSON.stringify(body) : undefined });
+  return r.json();
+}
+function toast(msg, ms = 4000) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), ms);
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+async function action(name, working) {
+  if (busy) return;
+  busy = true; render();
+  if (working) { $("pillText").textContent = working; $("pillDot").className = "dot warn"; }
+  try {
+    const r = await api("/api/action", {action: name});
+    const last = (r.output || "").split("\n").filter(Boolean);
+    if (!r.ok || /FAILED/.test(r.output)) toast(last.slice(-6).join("\n") || "That did not work.", 9000);
+    else if (/ACTION NEEDED/.test(r.output)) toast(last.filter(l => /ACTION NEEDED|Tailscale said/.test(l)).join("\n").replace("ACTION NEEDED: ", ""), 60000);
+    else if (name === "token" || name === "rotate") toast(last.join("\n"), 7000);
+    if (["start", "restart", "stop"].includes(name)) needsRestart = false;
+  } catch (e) { toast("Lost contact with the bridge window. Is it still open?"); }
+  busy = false; await refresh();
+}
+async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(what + " copied."); }
+  catch (e) { toast(text, 8000); }
+}
+async function serverCall(path, body, changed = true) {
+  const r = await api(path, body);
+  if (r.error) { toast(r.error); return false; }
+  if (changed && state.status.state !== "down") needsRestart = true;
+  await refresh(); return true;
+}
+
+function render() {
+  if (!state) return;
+  const st = state.status, up = st.state !== "down";
+  $("setupCard").classList.toggle("hidden", state.ready);
+  $("mainUI").classList.toggle("hidden", !state.ready);
+  $("setupBtn").disabled = busy;
+  $("setupBtn").textContent = busy ? "Setting up…" : "Set up Muse Bridge";
+
+  const pill = !state.ready ? ["", "Not set up"] : st.state === "up" ? ["ok", "Running"]
+    : st.state === "partial" ? ["warn", "Running with problems"] : ["", "Stopped"];
+  if (!busy) { $("pillDot").className = "dot " + pill[0]; $("pillText").textContent = pill[1]; }
+
+  const ts = state.tailscale || {};
+  $("headline").textContent = !up ? "The bridge is off"
+    : st.remote ? "Muse can reach this computer" : "Running on this computer only";
+  $("subline").textContent = st.error ? st.error
+    : !up ? (ts.name ? "Start it to let Muse connect over Tailscale."
+        : ts.installed ? "Tailscale is installed but not signed in, so the bridge will be local only."
+        : "Tailscale was not found, so the bridge will be local only.")
+    : st.remote ? st.base + " · token required"
+    : "Tailscale is not connected. Muse can only connect from this same machine.";
+  $("powerBtn").textContent = busy ? "Working…" : up ? "Stop" : "Start";
+  $("powerBtn").disabled = busy;
+  let pendingAny = false;
+  const live = {}; (st.servers || []).forEach(s => live[s.name] = s);
+  const box = $("apps"); box.replaceChildren();
+  if (!state.servers.length) box.append(el("p", "muted", "No apps yet. Add one below."));
+  for (const s of state.servers) {
+    const row = el("div", "app"), top = el("div", "row"), l = live[s.name];
+    const usable = !!s.command;
+    const dot = el("span", "dot " + (s.disabled || !usable ? "" : l ? (l.ok ? "ok" : l.pending ? "warn" : "bad") : up ? "warn" : ""));
+    const info = el("div", "grow");
+    info.append(el("div", "name", s.name));
+    const note = !usable ? "No program set for this computer yet"
+      : s.disabled ? "Turned off" : l ? (l.ok ? "Connected" : l.pending ? "Saved. Restart the bridge to connect it" : "Failed to start (see log)")
+      : up ? "Will connect after a restart" : "Ready";
+    info.append(el("div", "muted", note + (s.blockTools.length ? " · blocked: " + s.blockTools.join(", ") : "")));
+    top.append(dot, info);
+    if (l && l.pending) pendingAny = true;
+    if (l && l.ok) { const c = el("button", "", "Copy address"); c.onclick = () => copy(l.url, "Address"); top.append(c); }
+    const tg = el("button", "", s.disabled ? "Turn on" : "Turn off");
+    tg.onclick = () => serverCall("/api/server/toggle", {name: s.name, disabled: !s.disabled});
+    const ed = el("button", "", "Edit");
+    ed.onclick = () => { $("addBox").open = true; $("fName").value = s.name; $("fCmd").value = s.command;
+      $("fArgs").value = s.args.join("\n");
+      $("fEnv").value = Object.entries(s.env || {}).map(([k, v]) => k + "=" + v).join("\n"); $("fBlock").value = s.blockTools.join(", "); $("fCmd").focus(); };
+    const rm = el("button", "danger", armed === s.name ? "Really remove?" : "Remove");
+    rm.onclick = () => { if (armed === s.name) { armed = null; serverCall("/api/server/delete", {name: s.name}); }
+      else { armed = s.name; render(); setTimeout(() => { if (armed === s.name) { armed = null; render(); } }, 4000); } };
+    if (usable) top.append(tg);
+    top.append(ed, rm); row.append(top);
+    if (l && l.ok) row.append(el("div", "url", l.url));
+    box.append(row);
+  }
+  $("restartNote").classList.toggle("hidden", !((needsRestart || pendingAny) && up));
+  $("details").textContent = "Settings file: " + state.configPath;
+  $("log").textContent = state.log || "No log yet.";
+}
+const store = {
+  get(k) { try { return localStorage.getItem("mb:" + k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem("mb:" + k, v); } catch (e) {} } };
+const GUIDE = [
+  { id: "need", title: "Check you have what you need", manual: "I have all of these",
+    body: `<ul>
+      <li><b>This computer</b> (Mac or Windows), switched on and awake whenever Muse is working.</li>
+      <li><b>The app you want Muse to control</b>, installed here. For example DaVinci Resolve Studio.</li>
+      <li><b>A Muse account</b> where you can add connectors.</li>
+      <li><b>A Tailscale account.</b> It is free for personal use and is the private link between Muse and this computer.</li>
+      <li><b>An internet connection.</b></li></ul>` },
+  { id: "setup", title: "Set up Muse Bridge", auto: s => s.ready,
+    body: `Click <b>Set up Muse Bridge</b> below. It takes about a minute and only needs doing once. It creates your secret token, which works like a password for this computer.` },
+  { id: "ts", title: "Install Tailscale and sign in", auto: s => !!(s.tailscale && s.tailscale.name),
+    hint: s => !s.tailscale || !s.tailscale.installed ? "Tailscale was not found on this computer"
+      : s.tailscale.name ? "Signed in as " + s.tailscale.name : "Installed, but not signed in yet",
+    body: `<ul>
+      <li>Download it from <a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a> and install it.</li>
+      <li>Open Tailscale and sign in. Create an account if you do not have one.</li>
+      <li>This step ticks itself within a few seconds once Tailscale is connected.</li></ul>` },
+  { id: "muse", title: "Add Muse to your Tailscale network", manual: "Muse has joined my Tailscale network",
+    body: `<ul>
+      <li>In Muse, start its Tailscale connection. Muse gives you a link.</li>
+      <li>Open the link and approve the new device while signed in to the <b>same Tailscale account</b> as this computer.</li>
+      <li>Muse and this computer are now on the same private network. Nobody outside it can reach the bridge.</li></ul>` },
+  { id: "apps", title: "Add the apps Muse should control",
+    auto: s => s.servers.some(a => a.command && !a.disabled),
+    body: `<ul>
+      <li>Apps are listed under <b>Apps</b> below. An app is ready when it does not say "No program set".</li>
+      <li><b>DaVinci Resolve Studio on a Mac</b> is already filled in. In Resolve, open Preferences, System, General and set <b>External scripting using</b> to <b>Local</b>, and keep Resolve open.</li>
+      <li>For any other app, click <b>Add an app</b> and enter the path to that app's MCP server program. The app's own instructions will tell you where it is.</li>
+      <li>To stop Muse ever using a risky tool, list it under "Tools Muse must never use".</li></ul>` },
+  { id: "start", title: "Start the bridge", auto: s => s.status.state !== "down" && s.status.remote,
+    hint: s => s.status.state === "down" ? "" : s.status.remote ? "Running at " + s.status.base
+      : "Running, but only on this computer. Tailscale has not shared it yet",
+    body: `<ul>
+      <li>Click <b>Start</b>. The label at the top right turns to <b>Running</b>.</li>
+      <li>The first time, Tailscale may ask you to approve sharing (it calls this "Serve" and "HTTPS"). If a message with a link appears, open the link, approve, then click <b>Stop</b> and <b>Start</b>.</li>
+      <li>This step is done when the top card says "Muse can reach this computer".</li></ul>` },
+  { id: "connect", title: "Give Muse the address and the token", manual: "Muse has the address and the token",
+    body: `<ul>
+      <li>Next to each connected app, click <b>Copy address</b> and add it in Muse as a new connector. Each app is its own connector.</li>
+      <li>Click <b>Copy token</b> and paste it into Muse's secure token field. Use the same token for every app.</li>
+      <li>Never paste the token into a chat, email or document. If that happens, click <b>make a new token</b> and give Muse the new one.</li></ul>` },
+  { id: "test", title: "Test it", manual: "Muse answered with real information from my app",
+    body: `Ask Muse to do something small and harmless, such as listing its tools for the app or reading the name of the open project. If it answers correctly, you are connected.` },
+];
+function renderGuide() {
+  if (!state) return;
+  const list = $("guideSteps"); let done = 0;
+  const openBodies = new Set([...list.querySelectorAll("li[data-open]")].map(li => li.dataset.id));
+  let firstTodo = null; const items = [];
+  GUIDE.forEach((g, i) => {
+    const ok = g.auto ? !!g.auto(state) : store.get(g.id) === "1";
+    if (ok) done++; else if (firstTodo === null) firstTodo = g.id;
+    items.push([g, i, ok]);
+  });
+  list.replaceChildren();
+  for (const [g, i, ok] of items) {
+    const li = el("li"); li.dataset.id = g.id;
+    li.append(el("span", "badge" + (ok ? " done" : ""), ok ? "✓" : String(i + 1)));
+    const main = el("div", "grow"), head = el("div");
+    head.append(el("span", "title", g.title));
+    const hint = g.hint ? g.hint(state) : ""; if (hint) head.append(el("span", "state", hint));
+    main.append(head);
+    if (!ok || g.id === firstTodo || openBodies.has(g.id)) {
+      const body = el("div", "body"); body.innerHTML = g.body; main.append(body);
+      if (g.manual) {
+        const lab = el("label", "tick"), box = el("input"); box.type = "checkbox"; box.checked = ok;
+        box.onchange = () => { store.set(g.id, box.checked ? "1" : "0"); renderGuide(); };
+        lab.append(box, document.createTextNode(g.manual)); main.append(lab);
+      }
+    } else if (g.manual) {
+      const undo = el("button", "", "Undo"); undo.style.marginLeft = "8px"; undo.style.padding = "2px 8px";
+      undo.onclick = () => { store.set(g.id, "0"); renderGuide(); }; head.append(undo);
+    }
+    li.append(main); list.append(li);
+  }
+  $("guideProgress").textContent = done === GUIDE.length ? "All done" : done + " of " + GUIDE.length + " done";
+  const g = $("guide");
+  if (!g.dataset.init) { g.dataset.init = "1"; g.open = store.get("guideOpen") ? store.get("guideOpen") === "1" : done < GUIDE.length;
+    g.addEventListener("toggle", () => store.set("guideOpen", g.open ? "1" : "0")); }
+}
+async function refresh() {
+  try { state = await api("/api/state"); render(); renderGuide(); }
+  catch (e) { $("pillText").textContent = "Panel disconnected"; $("pillDot").className = "dot bad"; }
+}
+
+$("setupBtn").onclick = () => action("setup", "Setting up…");
+$("powerBtn").onclick = () => state.status.state === "down" ? action("start", "Starting…") : action("stop", "Stopping…");
+$("restartBtn").onclick = () => action("restart", "Restarting…");
+$("tokenBtn").onclick = () => action("token");
+$("rotateBtn").onclick = () => { if (armed === "#rotate") { armed = null; $("rotateBtn").textContent = "make a new token"; needsRestart = state.status.state !== "down"; action("rotate"); }
+  else { armed = "#rotate"; $("rotateBtn").textContent = "Really replace the token?"; setTimeout(() => { if (armed === "#rotate") { armed = null; $("rotateBtn").textContent = "make a new token"; } }, 4000); } };
+$("saveBtn").onclick = async () => {
+  const ok = await serverCall("/api/server/save", {
+    name: $("fName").value.trim(), command: $("fCmd").value.trim(),
+    args: $("fArgs").value.split("\n").map(s => s.trim()).filter(Boolean),
+    env: Object.fromEntries($("fEnv").value.split("\n").map(s => s.trim()).filter(s => s.includes("="))
+      .map(s => [s.slice(0, s.indexOf("=")).trim(), s.slice(s.indexOf("=") + 1).trim()])),
+    blockTools: $("fBlock").value.split(",").map(s => s.trim()).filter(Boolean) });
+  if (ok) { ["fName", "fCmd", "fArgs", "fEnv", "fBlock"].forEach(i => $(i).value = ""); $("addBox").open = false; toast("App saved."); }
+};
+refresh(); setInterval(() => { if (!busy && !document.hidden) refresh(); }, 4000);
+</script>
+</body>
+</html>
