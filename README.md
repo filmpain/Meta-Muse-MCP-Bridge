@@ -1,278 +1,96 @@
-# Muse Bridge MCP Installer — one click, any MCP server, Muse first
+# Muse Bridge
 
-> "I went through hours to connect one of the art craft apps. Make it easy on people." — Matt, Dec 7, 2026
+Lets Muse control apps on your computer (for example DaVinci Resolve) over a private, token-protected connection. Works on macOS and Windows.
 
-This installer connects MCP servers to the **Muse Bridge** so Muse can drive
-local apps — and registers the same servers with Claude Desktop, Claude Code,
-or any other MCP client as a bonus. It is not ArtCraft-only: it connects three
-kinds of servers, free and open source first:
+Muse Bridge is an independent, unofficial project. It is not made, endorsed or supported by Muse, Blackmagic Design or Tailscale.
 
-1. **ArtCraft apps** (auto-detected in `/Applications`) — EffectCraft,
-   FilmCraft, PhotoCraft, SoundCraft, and any other `*Craft.app`, each with
-   its matching CLI downloaded from the official release.
-2. **Any MCP server** (`--servers-file`) — a standard `mcpServers` JSON file,
-   the same shape Claude Desktop uses. Filesystem, GitHub, Postgres, whatever
-   speaks stdio MCP.
-3. **Adobe apps, if installed** — After Effects, Premiere Pro, Photoshop,
-   Illustrator, InDesign get the free, MIT-licensed community MCP servers
-   from zachshallbetter/adobe-mcp. Adobe's own local MCP is private beta in
-   early 2027 and not installable yet.
+![The Muse Bridge control panel](docs/panel.png)
 
-It ships inside the [Meta-Muse-MCP-Bridge](https://github.com/filmpain/Meta-Muse-MCP-Bridge)
-repo, because that is where a new Muse user already lands. macOS only for v1
-(Windows later). Free and open-source only; no paid services, no new accounts.
+## Status: early version
 
-## Install
+- Tested on one Mac (Apple silicon) with DaVinci Resolve Studio.
+- Windows support is written but has not been tested yet.
+- Tailscale's first-time approval step has not been tested on a brand-new Tailscale account.
 
-Download and run — one command:
+Please report what works and what does not under Issues.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/filmpain/Meta-Muse-MCP-Bridge/main/mcp-installer/install-muse-bridge-mcp.sh -o ~/Desktop/install-muse-bridge-mcp.sh && bash ~/Desktop/install-muse-bridge-mcp.sh
-```
+## Before you use it: safety
 
-Or download it first, look it over, then run it:
+Muse Bridge lets a remote AI agent operate software on your computer. Treat it accordingly.
 
-```bash
-bash ~/Desktop/install-muse-bridge-mcp.sh
-```
+- **The token is a password for your computer's apps.** Never paste it into a chat, email or document. If it leaks, click "make a new token" in the panel.
+- **Only add apps you are happy for Muse to operate.** Anything the app's MCP server can do, Muse can ask it to do.
+- **Block risky tools.** Each app has a "Tools Muse must never use" list. Those tools are hidden and refused on your computer, whatever Muse is set to allow. Resolve's `run_script_unsafe` is blocked by default.
+- **Work on a test project first,** and keep backups of anything that matters.
+- The bridge listens only on your own computer and is shared only inside your private Tailscale network. It is never exposed to the public internet.
 
-That is the whole install. It detects your apps, downloads each CLI (~10–270 MB
-per app, straight from the official GitHub release), and registers the servers.
-Re-running it is safe: apps already connected are skipped, and a newer app
-version upgrades its CLI.
+## What you need
 
-Preview first with no changes:
+- A Mac or Windows PC, switched on and awake whenever Muse is working
+- The app you want Muse to control, installed on that computer
+- A Muse account where you can add connectors
+- A Tailscale account (free for personal use)
+- An internet connection
 
-```bash
-bash ~/Desktop/install-muse-bridge-mcp.sh --dry-run
-```
+You do not need to install Python. If the computer has no suitable copy, Muse Bridge fetches a private one on first run.
 
-Useful options:
+## Install and run
 
-| Option | What it does |
-|---|---|
-| `--root DIR` | Automation root the headless servers may read/write (default `~/Desktop/Projects`) |
-| `--apps "FilmCraft SoundCraft"` | Only these apps (default: every `*Craft.app` in `/Applications`) |
-| `--clients bridge,claude-desktop,claude-code,generic` | Only these clients (default: all four) |
-| `--mode headless\|live\|both` | Which entries to register (default: both). `live` is the viewable/realtime mode — the app window is open and you watch edits happen; `realtime` and `viewable` are accepted as aliases for `live`. `headless` registers headless entries only (no live entries, no Live launchers). |
-| `--servers-file FILE` | Register every server in a standard `mcpServers` JSON file (any MCP server, not just ArtCraft — see below). Works alone or with the apps. |
-| `--no-adobe` | Skip the Adobe leg (Adobe apps are detected and connected by default when installed — see below) |
-| `--dry-run` | Print every planned action, change nothing |
-| `--force` | Re-download and reinstall the CLI even if one is already installed |
-| `--yes` | Don't ask before running the Claude Code commands |
-| `--remove AppName` | Disconnect one app (removes its server entries and CLI; configs are backed up first) |
-| `--bridge-dir DIR` | Where `bridge.py` lives, for the restart (default `~/Desktop/Projects/Muse MCP Bridge`) |
+1. **Download.** Click the green **Code** button on this page, then **Download ZIP**, and unzip it.
+2. **Open Muse Bridge.** Double-click `Muse Bridge.command` (Mac) or `Muse Bridge.bat` (Windows). The first run sets itself up in about a minute, then opens the control panel in your browser.
+3. **Follow the Getting started checklist** at the top of the panel. It ticks steps off as you complete them:
+   1. Check you have what you need
+   2. Set up Muse Bridge
+   3. Install Tailscale and sign in ([tailscale.com/download](https://tailscale.com/download))
+   4. Add Muse to your Tailscale network
+   5. Add the apps Muse should control
+   6. Start the bridge
+   7. Give Muse the address and the token
+   8. Test it
 
-## What each client gets
+### If it will not open
 
-For every connected app there are **two** servers — headless and live
-(viewable/realtime). `--mode` picks which ones get registered: `both`
-(default), `headless` only, or `live` only (`realtime`/`viewable` work too).
+- **Mac, "cannot be opened" or "cannot verify the developer":** right-click `Muse Bridge.command`, choose **Open**, then **Open** again.
+- **Mac, "you do not have permission":** open Terminal, type `bash ` (with a space after it), drag `Muse Bridge.command` into the window, and press Return.
+- **Windows, blue "Windows protected your PC" box:** click **More info**, then **Run anyway**.
 
-| Client | Headless entry | Live entry |
-|---|---|---|
-| Muse Bridge (`~/.muse-bridge/servers.json`) | `<App>` — `<cli> mcp --headless` + automation roots | `<App>Live` — see live modes below |
-| Claude Desktop (`claude_desktop_config.json`) | `<App>` | `<App>Live` |
-| Claude Code | `claude mcp add --scope user <app> -- <cli> mcp --headless …` | `claude mcp add --scope user <app>-live -- …` |
-| Any other client | `~/Desktop/artcraft-mcp-servers.json` — paste its `mcpServers` object into your client's config | same file |
+## Adding apps
 
-Claude Desktop must be **restarted** after the installer edits its config.
-Claude Code picks the servers up on its next session. The Muse Bridge is
-restarted once by the installer at the end, but only if a bridge entry changed.
+DaVinci Resolve Studio on a Mac is filled in already. In Resolve, set **Preferences > System > General > External scripting using** to **Local**, and keep Resolve open.
 
-### Headless vs live
+For any other app, click **Add an app** in the panel and enter:
 
-- **Headless** works with the app closed. The server runs inside the CLI and
-  reads/writes only under your automation root (default `~/Desktop/Projects`).
-  Without roots most apps refuse every file path, so roots are mandatory.
-  FilmCraft is the exception: its CLI rejects root flags, and its headless
-  form is exactly `mcp --demo` — the form its own repo registers
-  (`docs/agents.md`). Bare `mcp --headless` with no session exits at startup,
-  and `mcp --headless --demo` is a usage error. It is unconfined.
-- **Live** drives the open window, so you watch edits happen. How it connects
-  depends on the app's generation:
+- **Name:** a short name such as `blender`
+- **MCP server program:** the full path to the app's MCP server, or a command such as `npx`
+- **Arguments** and **Environment settings:** whatever that server's own instructions list
+- **Tools Muse must never use:** optional block list
 
-| App | Live mode | How it works |
-|---|---|---|
-| EffectCraft | `mcp --bridge 9877` | App launched with `--control 9877` (no token). A `<App> Live.command` launcher lands on your Desktop. |
-| PhotoCraft | `mcp --bridge 127.0.0.1:7878 --control-token-file …` | App launched with `--control 7878 --control-token-file <path>` + roots. A `PhotoCraft Live.command` launcher lands on your Desktop. |
-| FilmCraft, SoundCraft, VectorCraft, all others | Plain `mcp` | The open window is found through the ArtCraft Launcher's **Settings › AI agents › Let AI agents use Craft apps** switch. No port, no token in any config. With the switch off, plain `mcp` just runs headless. |
+Save, then restart the bridge. Each connected app gets its own address to add in Muse.
 
-For the Launcher-switch apps, the installer enables the suite's `AI-MCP` flag
-(`~/Library/Application Support/ArtCraft/flags.toml`) so the switch is visible —
-but **you** still turn the switch on in the Launcher, once.
+## Good to know
 
-## Any MCP server (`--servers-file`)
+- The bridge keeps running after you close the panel's Terminal window. It stops when you click **Stop** or restart the computer; open the launcher and click **Start** again afterwards.
+- Muse cannot reach a sleeping computer.
+- Your token, settings and log are kept in a `.muse-bridge` folder in your home folder, readable only by you. Nothing is collected or sent anywhere else.
 
-A standard `mcpServers` JSON file — the same shape Claude Desktop uses:
+## How it works
 
-```json
-{ "mcpServers": {
-    "filesystem": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/Users/me/Documents"],
-      "env": {}
-    } } }
-```
+Muse Bridge is one Python script (`bridge.py`) plus a control panel page (`panel.html`).
 
-```bash
-bash install-muse-bridge-mcp.sh --servers-file servers.json
-```
+- It runs [mcp-proxy](https://github.com/sparfenyuk/mcp-proxy) (pinned to version 0.15.0) on `127.0.0.1`, which turns each app's local MCP server into an HTTP endpoint that requires a bearer token.
+- It asks Tailscale Serve to share that endpoint over HTTPS inside your Tailscale network only.
+- If the endpoint ever answers without the token, the bridge shuts it down.
+- Blocked tools are filtered by a small shim that sits between mcp-proxy and the app's server.
 
-Every server in the file is registered with the same clients. A generic server
-is one entry — no headless/live split, so `--mode` does not apply to it. Bad
-entries are skipped with an error and never block the others. Works alone or
-together with the apps. Names must not clash with an installed `*Craft.app`.
+Command line, for those who prefer it: `python3 bridge.py <command>` on Mac or `py bridge.py <command>` on Windows, where the command is one of `ui`, `setup`, `start`, `stop`, `restart`, `status`, `token`, `token --rotate`, `config`.
 
-## Adobe apps
+## Credits
 
-Adobe's own local MCP is private beta in early 2027 — not installable today.
-Until then the available route is the free, MIT-licensed community servers
-from [zachshallbetter/adobe-mcp](https://github.com/zachshallbetter/adobe-mcp)
-(Creative MCP): one stdio server per app, run as `npx -y adobe-mcp-<app>`,
-no API key, Node.js 18+ required. The installer only registers an Adobe app
-that is actually installed on your Mac, and only when `npx` is present.
+Muse Bridge downloads and uses two open-source tools on first run:
 
-| App | Server | Tools |
-|---|---|---|
-| After Effects | `adobe-mcp-aftereffects` | 164 |
-| Premiere Pro | `adobe-mcp-premiere` | 96 — needs Premiere Pro 25.6+ with its UXP plugin loaded |
-| Photoshop | `adobe-mcp-photoshop` | 207 |
-| Illustrator | `adobe-mcp-illustrator` | 308 |
-| InDesign | `adobe-mcp-indesign` | 423 |
+- [mcp-proxy](https://github.com/sparfenyuk/mcp-proxy) by sparfenyuk
+- [uv](https://github.com/astral-sh/uv) by Astral, only when the computer has no Python 3.10 or newer
 
-`--no-adobe` skips this leg entirely.
+## Licence
 
-## App support (verified Dec 7, 2026)
-
-Every one of the 16 Craft apps ships a macOS CLI zip named
-`<app>-cli-<version>-macos-universal.zip` from `github.com/storytold/<app>`,
-so the installer detects future apps the same way — no code change needed as
-long as the naming holds. Latest versions checked Dec 7, 2026:
-
-| App | Latest CLI | Live kind |
-|---|---|---|
-| PhotoCraft | v0.24.2 | bridge + token file |
-| VectorCraft | v0.25.2 | Launcher switch |
-| FilmCraft | v0.21.1 | Launcher switch |
-| LightCraft | v0.22.0 | Launcher switch |
-| PdfCraft | v0.23.2 | Launcher switch |
-| EffectCraft | v0.26.0 | bridge, no token |
-| AniCraft | v0.3.0 | Launcher switch (unverified — headless is the safe bet) |
-| DesignCraft | v0.22.0 | Launcher switch (unverified) |
-| FigCraft | v0.20.0 | Launcher switch (unverified) |
-| TextureCraft | v0.7.0 | Launcher switch (unverified) |
-| MaterialCraft | v0.4.1 | Launcher switch (unverified) |
-| SoundCraft | v0.21.0 | Launcher switch |
-| WordCraft | v0.20.2 | Launcher switch (unverified) |
-| DeckCraft | v0.20.0 | Launcher switch (unverified) |
-| CADCraft | v0.21.0 | Launcher switch (unverified) |
-| GridCraft | v0.20.0 | Launcher switch (unverified) |
-
-"Unverified" means only the headless entry is proven by this script's probe;
-the live entry is registered as plain `mcp` per the suite-wide convention, but
-nobody has watched that app's window move yet. If plain `mcp` doesn't reach
-the window for one of those, headless still works — report it and the table
-gets corrected.
-
-`Craft Anything` has no CLI release and is skipped with a clear message.
-
-## What is tested
-
-- **FilmCraft, live on a real Mac (Dec 7, 2026):** installed by this script,
-  bridge `list-tools` returned 17 tools, live endpoint works.
-- **EffectCraft and PhotoCraft, live on a real Mac (Dec 5–7, 2026):** direct
-  bridge entries verified, files opened and rendered in the running apps.
-- **Modes, generic servers, and Adobe detection:** fixture-tested with fake
-  apps and servers (see `TEST-PLAN.md`) — headless/live/both, `--servers-file`
-  with good and bad entries, Adobe detection with and without `npx`.
-- **Not yet proven on a real Mac:** the SoundCraft CLI install and the Adobe
-  leg (After Effects detection + `npx` server). Both are fixture-tested only
-  until the full all-apps run passes. If you run it and something fails, open
-  an issue with the output.
-
-## Gotchas it handles (the ones that cost an evening)
-
-1. **The CLI is never inside the `.app`.** Each app's CLI is a separate GitHub
-   release zip. The installer resolves the release matching your installed app
-   version and falls back to latest.
-2. **Quarantine and permissions.** A downloaded CLI won't run until it is
-   executable and de-quarantined. The installer does `chmod +x` and
-   `xattr -d com.apple.quarantine` on every CLI it installs (copying from
-   Downloads does not preserve `+x`).
-3. **The token file (PhotoCraft).** The token file is only written when the app
-   is launched **with** `--control-token-file <path>`. Launching with
-   `--control` alone makes the app invent an in-memory token, and the bridge
-   CLI then fails with "token does not match" — or the proxy skips the server
-   with "No such file or directory". The launcher the installer writes passes
-   the flag, and the bridge restarts **after** the app, because the CLI reads
-   the file at server start. Only the token file's *path* goes into configs;
-   its contents are never read, printed, or copied.
-4. **The bridge restart trap.** `bridge.py start` while the proxy is already
-   running is a no-op ("Already running") and does **not** reload config.
-   Only `python3 bridge.py restart` (stop + start) reloads it. The installer
-   restarts once at the end, only if an entry changed.
-5. **The Launcher gateway is stale.** `craft-ai-mcp` caches its app scan and
-   can hide newly installed apps. The installer never uses it — every entry is
-   a direct CLI entry. If a bridge entry already points at the gateway, it is
-   left untouched and the installer says so (delete that entry and re-run to
-   switch it to a direct entry).
-6. **Deprecated bridge flags.** FilmCraft's `--bridge 9886` and SoundCraft's
-   `--connect` are deprecated upstream and print a deprecation line. The
-   installer uses plain `mcp` + the Launcher switch for those apps instead.
-7. **FilmCraft takes no roots.** Its CLI rejects `--automation-*-root` flags,
-   so its headless entry is bare. Other apps get roots; if an unknown app's CLI
-   rejects them, the installer falls back to bare `--headless` and says so.
-8. **Resolve entries are sacred.** The installer never touches `resolve` or
-   `resolve-community` in `servers.json`, and backs up every config before
-   editing it (`.bak-YYYYMMDD-HHMMSS`, one per file per run).
-9. **`.command` files lose `+x` when rewritten.** Every launcher the installer
-   writes is `chmod +x`'d immediately.
-
-## Uninstall / remove one app
-
-```bash
-bash install-muse-bridge-mcp.sh --remove FilmCraft
-```
-
-That removes the app's entries from the Muse Bridge, Claude Desktop, and the
-generic snippet, unregisters it from Claude Code, moves its CLI to
-`~/.artcraft-mcp-installer/backup/`, and deletes its live launcher. Configs
-are backed up first. Restart the Muse Bridge afterwards if a bridge entry
-changed (the command is printed). To remove everything, run `--remove` once
-per app, then delete `~/.artcraft-mcp-installer/` and
-`~/Desktop/artcraft-mcp-servers.json`.
-
-## Files the installer creates
-
-- `/Applications/<app>-cli` — the CLI binary per app.
-- `~/.muse-bridge/servers.json` — edited in place (backed up).
-- `~/Library/Application Support/Claude/claude_desktop_config.json` — edited in place (backed up).
-- `~/Desktop/artcraft-mcp-servers.json` — generic pasteable snippet (kept
-  under its old name so re-runs don't orphan the file).
-- `~/Desktop/<App> Live.command` — live launchers (EffectCraft, PhotoCraft).
-- `~/.artcraft-mcp-installer/` — state (`<app>.json`, `claude-mcp-commands.sh`, `backup/`).
-  Kept under its old name for the same reason — renaming it would make the
-  installer re-download CLIs it already installed.
-- `~/Library/Application Support/ArtCraft/flags.toml` — `[flags] AI-MCP = true` (created if missing).
-
-## Troubleshooting
-
-- **"No macOS CLI release found"** — the app's repo has no CLI zip for your
-  version or latest. Check `github.com/storytold/<app>/releases` by hand; the
-  app may not ship an MCP CLI yet. The installer skips it and continues.
-- **Bridge shows 404 for a new entry** — the bridge didn't restart. Run
-  `cd ~/Desktop/Projects/"Muse MCP Bridge" && python3 bridge.py restart`
-  (restart, not start) and check `~/.muse-bridge/bridge.log` for the latest
-  start time.
-- **PhotoCraft live says "token does not match"** — the app wasn't launched
-  with `--control-token-file`. Quit it and double-click
-  `PhotoCraft Live.command` instead of opening the app normally.
-- **FilmCraft/SoundCraft live acts headless** — the Launcher switch is off.
-  ArtCraft Launcher › Settings › AI agents › turn on
-  "Let AI agents use Craft apps", then open the app.
-- **Claude Desktop doesn't list the servers** — restart Claude Desktop.
-  Config edits only load at startup.
-- **`claude mcp add` fails with "already exists"** — the installer removes
-  before adding, so this shouldn't happen; if it does, run
-  `claude mcp remove <name> --scope user` once by hand and re-run.
+MIT. See [LICENSE](LICENSE). Provided as is, with no warranty.
