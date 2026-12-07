@@ -1,5 +1,12 @@
 # Muse Bridge MCP Installer — one click, any MCP server, Muse first
 
+> **⚠️ Not vetted — use at your own risk.** This installer was written by one
+> person, for one person, on one Mac. It has not been reviewed, audited, or
+> endorsed by ArtCraft, Meta/Muse, or anyone else. It downloads and runs
+> third-party CLIs, edits your MCP client configs, and restarts a local
+> bridge. Read the script before you run it, and only run it if you are
+> comfortable with that.
+
 > "I went through hours to connect one of the art craft apps. Make it easy on people." — Matt, Dec 7, 2026
 
 This installer connects MCP servers to the **Muse Bridge** so Muse can drive
