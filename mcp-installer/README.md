@@ -31,6 +31,14 @@ repo, because that is where a new Muse user already lands. macOS only for v1
 
 ## Install
 
+**Before you run it:** install and start the [Muse Bridge](../README.md)
+itself first, and finish its Getting started checklist — including Tailscale.
+Muse runs in the cloud and reaches your computer only through your private
+Tailscale network, so the bridge leg needs Tailscale signed in and Muse
+approved on your network. (The Claude Desktop / Claude Code entries this
+installer also registers are local and work without Tailscale.) Have the
+apps you want connected already installed in `/Applications`.
+
 Download and run — one command:
 
 ```bash
@@ -47,6 +55,13 @@ That is the whole install. It detects your apps, downloads each CLI (~10–270 M
 per app, straight from the official GitHub release), and registers the servers.
 Re-running it is safe: apps already connected are skipped, and a newer app
 version upgrades its CLI.
+
+**After it runs:** in the Muse Bridge panel, each connected app has its own
+address — copy it into Muse as a connector, with the bridge token pasted into
+Muse's secure token field (never into chat). For live mode in EffectCraft,
+PhotoCraft or SoundCraft, double-click the `<App> Live.command` launcher the
+installer left on your Desktop; it reopens the app in live-control mode and
+restarts the bridge.
 
 Preview first with no changes:
 
@@ -78,9 +93,9 @@ For every connected app there are **two** servers — headless and live
 
 | Client | Headless entry | Live entry |
 |---|---|---|
-| Muse Bridge (`~/.muse-bridge/servers.json`) | `<App>` — `<cli> mcp --headless` + automation roots | `<App>Live` — see live modes below |
+| Muse Bridge (`~/.muse-bridge/servers.json`) | `<App>` — headless form per app (below) + automation roots where supported | `<App>Live` — see live modes below |
 | Claude Desktop (`claude_desktop_config.json`) | `<App>` | `<App>Live` |
-| Claude Code | `claude mcp add --scope user <app> -- <cli> mcp --headless …` | `claude mcp add --scope user <app>-live -- …` |
+| Claude Code | `claude mcp add --scope user <app> -- <cli> mcp …` (headless form) | `claude mcp add --scope user <app>-live -- …` |
 | Any other client | `~/Desktop/artcraft-mcp-servers.json` — paste its `mcpServers` object into your client's config | same file |
 
 Claude Desktop must be **restarted** after the installer edits its config.
@@ -264,7 +279,7 @@ per app, then delete `~/.artcraft-mcp-installer/` and
 - `~/Library/Application Support/Claude/claude_desktop_config.json` — edited in place (backed up).
 - `~/Desktop/artcraft-mcp-servers.json` — generic pasteable snippet (kept
   under its old name so re-runs don't orphan the file).
-- `~/Desktop/<App> Live.command` — live launchers (EffectCraft, PhotoCraft).
+- `~/Desktop/<App> Live.command` — live launchers (EffectCraft, PhotoCraft, SoundCraft).
 - `~/.artcraft-mcp-installer/` — state (`<app>.json`, `claude-mcp-commands.sh`, `backup/`).
   Kept under its old name for the same reason — renaming it would make the
   installer re-download CLIs it already installed.
