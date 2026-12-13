@@ -9,7 +9,8 @@ rollback. Do the steps in order: dry-run, then FilmCraft only, then everything.
   - EffectCraft + PhotoCraft: connected (headless and live) since Dec 5–7, 2026.
   - FilmCraft: connected Dec 7, 2026 by this installer (headless `mcp --demo`
     + live plain `mcp`, 17 tools verified on the bridge).
-  - SoundCraft: installed app, **not** connected. The remaining test subject.
+  - SoundCraft: connected Dec 12, 2026 (headless roots + live `--connect 7801`,
+    screenshot-verified). The remaining test is a fresh installer run.
 - Copy the installer to the Mac (it runs on the Mac, never from the VM):
   `install-muse-bridge-mcp.sh` → e.g. `~/Downloads/` or the bridge repo folder.
 - Make it executable: `chmod +x install-muse-bridge-mcp.sh`
@@ -95,10 +96,10 @@ correct" (no re-download, no config change, no bridge restart for them);
 SoundCraft installs like FilmCraft did; the summary lists all four as
 connected.
 
-Verify SoundCraft the same way as FilmCraft: list tools on
-`/servers/SoundCraft/mcp` (expect `list_commands`, `execute`, `inspect_session`,
-`import_audio`, `bounce_mix`, …) and a live-only tool on
-`/servers/SoundCraftLive/mcp` with the app open and the Launcher switch on.
+Verify SoundCraft: list tools on `/servers/SoundCraft/mcp` (expect
+`list_commands`, `execute`, `inspect_session`, `import_audio`, `bounce_mix`,
+…) and a screenshot on `/servers/SoundCraftLive/mcp` after launching via
+`SoundCraft Live.command` (app `--control 7801`).
 
 Re-run once more and confirm idempotency: every entry reports "already
 correct", no new `.bak-*` files appear, no bridge restart happens.
@@ -141,7 +142,7 @@ step 2 to put it back.
   fake Claude Desktop config): dry-run changed nothing; the real run
   registered exactly the expected entries (FilmCraft headless with no roots,
   PhotoCraft headless with roots + bridge-token live, SoundCraft headless
-  with roots + plain-`mcp` live), preserved the Resolve and gateway entries
+  with roots (no `--headless`) + `--connect 7801` live), preserved the Resolve and gateway entries
   and an unrelated Claude Desktop entry, wrote the PhotoCraft live launcher
   with the token-file flag and `+x`, produced correct `claude mcp add`
   commands, and an idempotent re-run changed nothing and created no backups.

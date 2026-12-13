@@ -103,7 +103,8 @@ restarted once by the installer at the end, but only if a bridge entry changed.
 |---|---|---|
 | EffectCraft | `mcp --bridge 9877` | App launched with `--control 9877` (no token). A `<App> Live.command` launcher lands on your Desktop. |
 | PhotoCraft | `mcp --bridge 127.0.0.1:7878 --control-token-file …` | App launched with `--control 7878 --control-token-file <path>` + roots. A `PhotoCraft Live.command` launcher lands on your Desktop. |
-| FilmCraft, SoundCraft, VectorCraft, all others | Plain `mcp` | The open window is found through the ArtCraft Launcher's **Settings › AI agents › Let AI agents use Craft apps** switch. No port, no token in any config. With the switch off, plain `mcp` just runs headless. |
+| SoundCraft | `mcp --connect 7801` | App launched with `--control 7801` (no token). A `SoundCraft Live.command` launcher lands on your Desktop. Plain `mcp` on CLI 0.21.0 runs a headless engine and never reaches the window (verified Dec 12, 2026). |
+| FilmCraft, VectorCraft, all others | Plain `mcp` | The open window is found through the ArtCraft Launcher's **Settings › AI agents › Let AI agents use Craft apps** switch. No port, no token in any config. With the switch off, plain `mcp` just runs headless. |
 
 For the Launcher-switch apps, the installer enables the suite's `AI-MCP` flag
 (`~/Library/Application Support/ArtCraft/flags.toml`) so the switch is visible —
@@ -134,15 +135,16 @@ together with the apps. Names must not clash with an installed `*Craft.app`.
 ## Adobe apps
 
 Adobe's own local MCP is private beta in early 2027 — not installable today.
-Until then the available route is the free, MIT-licensed community servers
-from [zachshallbetter/adobe-mcp](https://github.com/zachshallbetter/adobe-mcp)
-(Creative MCP): one stdio server per app, run as `npx -y adobe-mcp-<app>`,
-no API key, Node.js 18+ required. The installer only registers an Adobe app
+Until then the available route is free, MIT-licensed community servers:
+one stdio server per app, run as `npx -y <package>`, no API key. After
+Effects uses `@kumoproductions/mcp-aftereffects` (Node.js 24+); the other
+apps use [zachshallbetter/adobe-mcp](https://github.com/zachshallbetter/adobe-mcp)
+(Creative MCP, Node.js 18+) and are not yet proven on a real Mac. The installer only registers an Adobe app
 that is actually installed on your Mac, and only when `npx` is present.
 
 | App | Server | Tools |
 |---|---|---|
-| After Effects | `adobe-mcp-aftereffects` | 164 |
+| After Effects | `@kumoproductions/mcp-aftereffects` | 11 — needs Node.js 24+, AE 2024–2026; proven on macOS Dec 12, 2026. (`adobe-mcp-aftereffects` was used before; its reads return empty on macOS, so it cannot see the project — do not use it.) |
 | Premiere Pro | `adobe-mcp-premiere` | 96 — needs Premiere Pro 25.6+ with its UXP plugin loaded |
 | Photoshop | `adobe-mcp-photoshop` | 207 |
 | Illustrator | `adobe-mcp-illustrator` | 308 |
@@ -170,7 +172,7 @@ long as the naming holds. Latest versions checked Dec 7, 2026:
 | FigCraft | v0.20.0 | Launcher switch (unverified) |
 | TextureCraft | v0.7.0 | Launcher switch (unverified) |
 | MaterialCraft | v0.4.1 | Launcher switch (unverified) |
-| SoundCraft | v0.21.0 | Launcher switch |
+| SoundCraft | v0.21.0 | connect, no token |
 | WordCraft | v0.20.2 | Launcher switch (unverified) |
 | DeckCraft | v0.20.0 | Launcher switch (unverified) |
 | CADCraft | v0.21.0 | Launcher switch (unverified) |
@@ -193,10 +195,14 @@ gets corrected.
 - **Modes, generic servers, and Adobe detection:** fixture-tested with fake
   apps and servers (see `TEST-PLAN.md`) — headless/live/both, `--servers-file`
   with good and bad entries, Adobe detection with and without `npx`.
-- **Not yet proven on a real Mac:** the SoundCraft CLI install and the Adobe
-  leg (After Effects detection + `npx` server). Both are fixture-tested only
-  until the full all-apps run passes. If you run it and something fails, open
-  an issue with the output.
+- **SoundCraft, live on a real Mac (Dec 12, 2026):** headless entry with
+  automation roots (its CLI rejects `--headless`) and live entry via
+  `--connect 7801` both verified; audio imported into the visible window.
+- **After Effects, live on a real Mac (Dec 12, 2026):** the
+  `@kumoproductions/mcp-aftereffects` leg built and revised real comps.
+- **Not yet proven:** a fresh-machine run of this installer end to end, and
+  the other Adobe legs. If you run it and something fails, open an issue
+  with the output.
 
 ## Gotchas it handles (the ones that cost an evening)
 
@@ -224,9 +230,10 @@ gets corrected.
    a direct CLI entry. If a bridge entry already points at the gateway, it is
    left untouched and the installer says so (delete that entry and re-run to
    switch it to a direct entry).
-6. **Deprecated bridge flags.** FilmCraft's `--bridge 9886` and SoundCraft's
-   `--connect` are deprecated upstream and print a deprecation line. The
-   installer uses plain `mcp` + the Launcher switch for those apps instead.
+6. **SoundCraft takes no `--headless` and plain `mcp` is not live.** Its CLI
+   0.21.0 rejects `--headless` (the automation roots alone imply headless),
+   and plain `mcp` runs a headless engine instead of finding the window.
+   Live is `mcp --connect 7801` with the app launched `--control 7801`.
 7. **FilmCraft takes no roots.** Its CLI rejects `--automation-*-root` flags,
    so its headless entry is bare. Other apps get roots; if an unknown app's CLI
    rejects them, the installer falls back to bare `--headless` and says so.
@@ -275,9 +282,12 @@ per app, then delete `~/.artcraft-mcp-installer/` and
 - **PhotoCraft live says "token does not match"** — the app wasn't launched
   with `--control-token-file`. Quit it and double-click
   `PhotoCraft Live.command` instead of opening the app normally.
-- **FilmCraft/SoundCraft live acts headless** — the Launcher switch is off.
+- **FilmCraft live acts headless** — the Launcher switch is off.
   ArtCraft Launcher › Settings › AI agents › turn on
   "Let AI agents use Craft apps", then open the app.
+- **SoundCraft live doesn't reach the window** — the app wasn't launched with
+  `--control 7801`. Quit it and double-click `SoundCraft Live.command`
+  instead of opening the app normally.
 - **Claude Desktop doesn't list the servers** — restart Claude Desktop.
   Config edits only load at startup.
 - **`claude mcp add` fails with "already exists"** — the installer removes

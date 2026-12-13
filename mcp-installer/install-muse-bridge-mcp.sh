@@ -15,7 +15,7 @@
 #          `<cli> mcp --help` runs.
 #        - Registers the CLI as an MCP server for every client you asked for:
 #          Muse Bridge (~/.muse-bridge/servers.json): a headless entry
-#          (`mcp --headless` + automation roots) and a live entry, then one
+#          (automation roots; per-app form) and a live entry, then one
 #          bridge restart at the end if anything changed; Claude Desktop
 #          (claude_desktop_config.json): same two entries; Claude Code:
 #          prints `claude mcp add` commands and runs them if `claude` is on
@@ -28,7 +28,8 @@
 #                      "viewable" all work. Live means the app window is open
 #                      and you watch the edits happen in realtime.
 #        Writes a `<App> Live.command` launcher on the Desktop for apps whose
-#        live mode needs a control port (EffectCraft, PhotoCraft) — live/both only.
+#        live mode needs a control port (EffectCraft, PhotoCraft, SoundCraft)
+#        — live/both only.
 #   2. Any MCP server: --servers-file <file.json> registers every server in a
 #      standard mcpServers JSON file (the same shape Claude Desktop uses:
 #      {"mcpServers": {"name": {"command": "...", "args": [...],
@@ -68,7 +69,7 @@
 #   ARTCRAFT_DESKTOP_DIR, ARTCRAFT_STATE_DIR
 set -euo pipefail
 
-VERSION="1.3.0"
+VERSION="1.4.0"
 APPS_DIR="${ARTCRAFT_APPS_DIR:-/Applications}"
 BRIDGE_CONFIG="${ARTCRAFT_BRIDGE_CONFIG:-$HOME/.muse-bridge/servers.json}"
 BRIDGE_DIR="${ARTCRAFT_BRIDGE_DIR:-$HOME/Desktop/Projects/Muse MCP Bridge}"
@@ -104,10 +105,14 @@ GENERIC_SNIPPET="$DESKTOP_DIR/artcraft-mcp-servers.json"
 #                   --control-token-file <token>`; the app must be launched WITH
 #                   `--control-token-file <token>` or it invents an in-memory token
 #                   and the bridge CLI fails (PhotoCraft 7878).
+#   connect       — live = `<cli> mcp --connect <port>`; app launched with
+#                   `--control <port>`; no token (SoundCraft 7801, verified
+#                   Dec 12 2026: plain `mcp` on CLI 0.21.0 runs a headless
+#                   engine and never reaches the window).
 #   launcher      — live = plain `<cli> mcp`; the open window is found through
 #                   the Launcher's AI-agents switch (agent-connection.json).
-#                   No port, no token in the config. (FilmCraft, SoundCraft,
-#                   VectorCraft and every other current Craft app.)
+#                   No port, no token in the config. (FilmCraft, VectorCraft
+#                   and every other current Craft app.)
 #   none          — TODO: live mode not verified for this app; headless only.
 # ROOTS_SUPPORTED=no means the CLI rejects --automation-*-root flags
 # (FilmCraft: "there are no folder-confinement flags yet").
@@ -116,6 +121,7 @@ live_kind_for() {
   case "$1" in
     effectcraft) echo bridge ;;
     photocraft) echo bridge-token ;;
+    soundcraft) echo connect ;;
     *) echo launcher ;;
   esac
 }
@@ -123,6 +129,7 @@ live_port_for() {
   case "$1" in
     effectcraft) echo 9877 ;;
     photocraft) echo 7878 ;;
+    soundcraft) echo 7801 ;;
     *) echo "" ;;
   esac
 }
@@ -485,11 +492,16 @@ install_cli() {
 # repo registers its headless server that way). `mcp --headless` with no session
 # exits at startup, and `mcp --headless --demo` is a usage error — both were
 # verified failing on the bridge Dec 7 2026. FilmCraft also rejects
-# --automation-*-root flags. Every other app takes `mcp --headless` + roots.
+# --automation-*-root flags. SoundCraft's CLI rejects `--headless` outright
+# ("unexpected argument '--headless'", CLI 0.21.0, verified Dec 12 2026); the
+# automation roots alone imply headless. Every other app takes
+# `mcp --headless` + roots.
 headless_args() {
   local lower="$1"
   if [[ "$lower" == "filmcraft" ]]; then
     printf '%s' '["mcp", "--demo"]'
+  elif [[ "$lower" == "soundcraft" ]]; then
+    python3 -c "import json; print(json.dumps(['mcp', '--automation-read-root', '$ROOT_DIR', '--automation-write-root', '$ROOT_DIR']))"
   elif [[ "$(roots_supported_for "$lower")" == "no" ]]; then
     printf '%s' '["mcp", "--headless"]'
   else
@@ -509,6 +521,8 @@ live_args() {
 import json, os
 print(json.dumps(['mcp', '--bridge', '127.0.0.1:' + os.environ['ARTCRAFT_PORT'], '--control-token-file', os.environ['ARTCRAFT_TOKEN']]))
 " ;;
+    connect)
+      python3 -c "import json; print(json.dumps(['mcp', '--connect', '$(live_port_for "$lower")']))" ;;
     launcher)
       printf '%s' '["mcp"]' ;;
     none)
@@ -855,7 +869,7 @@ register_adobe_apps() {
   fi
   # id | npm package | tools | note
   local -a specs=(
-    "aftereffects|adobe-mcp-aftereffects|164|"
+    "aftereffects|@kumoproductions/mcp-aftereffects|11|needs Node.js 24+ and After Effects 2024-2026; proven on macOS Dec 12, 2026 (adobe-mcp-aftereffects reads return empty on macOS — do not use it)"
     "premiere|adobe-mcp-premiere|96|needs Premiere Pro 25.6+ with its UXP plugin loaded (see github.com/zachshallbetter/adobe-mcp packages/premiere)"
     "photoshop|adobe-mcp-photoshop|207|"
     "illustrator|adobe-mcp-illustrator|308|"
@@ -879,11 +893,11 @@ register_adobe_apps() {
 
 # write_live_launcher <app_name> <lower> — Desktop .command that quits the app,
 # relaunches it with --control (+ token file and roots where needed), then
-# restarts the Muse Bridge. Only for bridge / bridge-token live kinds.
+# restarts the Muse Bridge. Only for bridge / bridge-token / connect kinds.
 write_live_launcher() {
   local app_name="$1" lower="$2"
   local kind; kind="$(live_kind_for "$lower")"
-  [[ "$kind" == "bridge" || "$kind" == "bridge-token" ]] || return 0
+  [[ "$kind" == "bridge" || "$kind" == "bridge-token" || "$kind" == "connect" ]] || return 0
   local port; port="$(live_port_for "$lower")"
   local launcher="$DESKTOP_DIR/${app_name} Live.command"
   # Emit the open line inline (not via a variable): the token-file path contains
@@ -1055,7 +1069,7 @@ main() {
       local -a pargs=()
       while IFS= read -r line; do pargs+=("$line"); done < <(python3 -c "import json,sys; [print(a) for a in json.loads(sys.argv[1])]" "$hargs" 2>/dev/null || true)
       if ! probe_server "$cli_path" "${pargs[@]}" 2>/dev/null; then
-        if [[ "$hargs" == *automation-read-root* ]]; then
+        if [[ "$hargs" == *automation-read-root* && "$lower" != "soundcraft" ]]; then
           warn "$app_name: this CLI rejects the automation root flags — registering bare --headless instead."
           hargs='["mcp", "--headless"]'
         else
