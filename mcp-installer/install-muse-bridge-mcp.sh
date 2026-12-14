@@ -43,6 +43,11 @@
 #      `npx -y adobe-mcp-<app>` (Node.js 18+ required). Adobe's own local MCP
 #      is private beta in early 2027 and not installable yet.
 #      --no-adobe skips this leg entirely.
+#   4. Blender, if installed: the free community mcp-for-blender addon +
+#      server (run via uvx). The installer installs uv if needed, installs
+#      and enables the addon, and registers the server. One manual click
+#      remains per Blender session: N panel > MCP for Blender > Connect.
+#      --no-blender skips this leg entirely. Proven Dec 14, 2026.
 #
 # Idempotent: safe to re-run. Apps whose CLI is already installed at the matching
 # version are skipped; a newer app version upgrades its CLI. Every config file is
@@ -53,7 +58,7 @@
 # Usage:
 #   bash install-muse-bridge-mcp.sh [--root DIR] [--apps "FilmCraft SoundCraft"]
 #     [--clients bridge,claude-desktop,claude-code,generic]
-#     [--mode headless|live|both] [--servers-file servers.json] [--no-adobe]
+#     [--mode headless|live|both] [--servers-file servers.json] [--no-adobe] [--no-blender]
 #     [--dry-run] [--force] [--yes] [--remove AppName] [--bridge-dir DIR] [--help]
 #
 # macOS only (Apple Silicon and Intel). Free/open-source only; no paid services,
@@ -69,7 +74,7 @@
 #   ARTCRAFT_DESKTOP_DIR, ARTCRAFT_STATE_DIR
 set -euo pipefail
 
-VERSION="1.4.0"
+VERSION="1.5.0"
 APPS_DIR="${ARTCRAFT_APPS_DIR:-/Applications}"
 BRIDGE_CONFIG="${ARTCRAFT_BRIDGE_CONFIG:-$HOME/.muse-bridge/servers.json}"
 BRIDGE_DIR="${ARTCRAFT_BRIDGE_DIR:-$HOME/Desktop/Projects/Muse MCP Bridge}"
@@ -82,6 +87,7 @@ ROOT_DIR="$HOME/Desktop/Projects"
 CLIENTS="bridge,claude-desktop,claude-code,generic"
 MODE="both"
 ADOBE=1
+BLENDER=1
 SERVERS_FILE=""
 APPS_FILTER=""
 DRY_RUN=0
@@ -93,6 +99,8 @@ GENERIC_OK=0
 GENERIC_FAILED=0
 ADOBE_OK=0
 ADOBE_FAILED=0
+BLENDER_OK=0
+BLENDER_FAILED=0
 GENERIC_SNIPPET="$DESKTOP_DIR/artcraft-mcp-servers.json"
 
 # ---------------------------------------------------------------------------
@@ -322,6 +330,7 @@ while [[ $# -gt 0 ]]; do
     --servers-file) SERVERS_FILE="$2"; shift 2 ;;
     --servers-file=*) SERVERS_FILE="${1#--servers-file=}"; shift ;;
     --no-adobe) ADOBE=0; shift ;;
+    --no-blender) BLENDER=0; shift ;;
     --bridge-dir) BRIDGE_DIR="$2"; shift 2 ;;
     --bridge-dir=*) BRIDGE_DIR="${1#--bridge-dir=}"; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
@@ -823,6 +832,64 @@ for name, entry in servers.items():
   return 0
 }
 
+
+# ---------------------------------------------------------------------------
+# Blender, if installed (--no-blender skips; proven Dec 14, 2026)
+# ---------------------------------------------------------------------------
+# Route: community mcp-for-blender (free). The server runs as
+# `uvx mcp-for-blender`; the matching addon (blender_mcp.py) lives inside
+# Blender and must be enabled, and its server started once per Blender
+# session from the N panel (MCP for Blender > Connect) — that click cannot
+# be automated, so the summary reminds the user. Everything else here is
+# automated: uv install, addon install, addon enable, registration.
+# NOTE: mcp-for-blender also ships paid generator tools (generate_3d,
+# generate_image, ...). Registration alone spends nothing; block them in
+# the bridge panel's "Tools Muse must never use" list if you want that.
+register_blender() {
+  BLENDER_OK=0
+  BLENDER_FAILED=0
+  local blender_app="$APPS_DIR/Blender.app"
+  [[ -d "$blender_app" ]] || return 0
+  log "--- Blender detected ($blender_app) ---"
+  local uvx=""
+  if command -v uvx >/dev/null 2>&1; then
+    uvx="$(command -v uvx)"
+  elif [[ -x "$HOME/.local/bin/uvx" ]]; then
+    uvx="$HOME/.local/bin/uvx"
+  elif dry "install uv (curl -LsSf https://astral.sh/uv/install.sh | sh)"; then
+    uvx="$HOME/.local/bin/uvx"
+  else
+    log "Installing uv (provides uvx)..."
+    if curl -LsSf https://astral.sh/uv/install.sh | sh; then
+      uvx="$HOME/.local/bin/uvx"
+    fi
+  fi
+  if [[ -z "$uvx" || ( "$DRY_RUN" -eq 0 && ! -x "$uvx" ) ]]; then
+    warn "Blender found but uv/uvx could not be installed — skipping Blender. Install uv from astral.sh/uv and re-run."
+    BLENDER_FAILED=1
+    return 0
+  fi
+  if dry "run: $uvx mcp-for-blender install-addon"; then :; else
+    log "Installing the mcp-for-blender addon..."
+    "$uvx" mcp-for-blender install-addon || warn "Addon install reported a problem — continuing; check Blender > Preferences > Add-ons for 'MCP for Blender'."
+  fi
+  local blender_bin="$blender_app/Contents/MacOS/Blender"
+  if dry "enable addon headless: $blender_bin --background --python-expr addon_enable(blender_mcp)"; then :; elif [[ -x "$blender_bin" ]]; then
+    log "Enabling the addon in Blender's preferences..."
+    "$blender_bin" --background --python-expr "import bpy; bpy.ops.preferences.addon_enable(module='blender_mcp'); bpy.ops.wm.save_userpref()" >/dev/null 2>&1 \
+      || warn "Could not enable the addon automatically — enable 'MCP for Blender' in Blender > Preferences > Add-ons."
+  fi
+  local args_json
+  args_json="$(python3 -c "import json; print(json.dumps(['mcp-for-blender']))")"
+  if register_generic_server "Blender" "$uvx" "$args_json" "{}"; then
+    BLENDER_OK=1
+    log "Blender registered. Each session: open Blender, press N, MCP for Blender > Connect."
+  else
+    BLENDER_FAILED=1
+  fi
+  return 0
+}
+
 # ---------------------------------------------------------------------------
 # Adobe apps, if installed (--no-adobe skips; free/open-source stays first)
 # ---------------------------------------------------------------------------
@@ -1019,8 +1086,8 @@ main() {
     apps+=("$app_path")
   done
   shopt -u nullglob
-  if [[ "${#apps[@]}" -eq 0 && -z "$SERVERS_FILE" ]]; then
-    err "No *Craft.app found in $APPS_DIR. Install an app from getartcraft.com first, or pass --servers-file with any MCP server."
+  if [[ "${#apps[@]}" -eq 0 && -z "$SERVERS_FILE" && ! -d "$APPS_DIR/Blender.app" ]]; then
+    err "No *Craft.app or Blender.app found in $APPS_DIR. Install an app from getartcraft.com or blender.org first, or pass --servers-file with any MCP server."
     exit 1
   fi
 
@@ -1101,6 +1168,16 @@ main() {
     fi
   fi
 
+  # Blender, if installed: free community mcp-for-blender via uvx.
+  # --no-blender skips it entirely.
+  if [[ "$BLENDER" -eq 1 ]]; then
+    BLENDER_OK=0
+    BLENDER_FAILED=0
+    register_blender
+    [[ "$BLENDER_OK" -gt 0 ]] && ok+=("blender")
+    [[ "$BLENDER_FAILED" -gt 0 ]] && failed+=("blender")
+  fi
+
   # Adobe apps, if installed: free community MCP servers (zachshallbetter/
   # adobe-mcp). Free/open-source stays first — this runs last, and only for
   # apps actually installed. --no-adobe skips it entirely.
@@ -1154,6 +1231,10 @@ main() {
     log "  - EffectCraft / PhotoCraft: double-click the '<App> Live.command' on your Desktop to open the app with live control, then watch edits happen."
     log "  - FilmCraft / SoundCraft / VectorCraft / others: open the app, and make sure ArtCraft Launcher > Settings > AI agents > 'Let AI agents use Craft apps' is ON. Plain 'mcp' then talks to the open window; with the switch off it runs headless."
     log "  - PhotoCraft live needs its token file, which the launcher creates by passing --control-token-file at app launch. Never paste a token's contents anywhere."
+  fi
+  if [[ "$BLENDER_OK" -gt 0 ]]; then
+    echo
+    log "Blender note: open Blender, press N, and click MCP for Blender > Connect once per session. Edits then happen live in the open window."
   fi
   echo
   log "Done. To verify, see TEST-PLAN.md (list-tools + open a file per app)."
