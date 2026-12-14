@@ -11,7 +11,7 @@
 
 This installer connects MCP servers to the **Muse Bridge** so Muse can drive
 local apps — and registers the same servers with Claude Desktop, Claude Code,
-or any other MCP client as a bonus. It is not ArtCraft-only: it connects three
+or any other MCP client as a bonus. It is not ArtCraft-only: it connects four
 kinds of servers, free and open source first:
 
 1. **ArtCraft apps** (auto-detected in `/Applications`) — EffectCraft,
@@ -20,7 +20,12 @@ kinds of servers, free and open source first:
 2. **Any MCP server** (`--servers-file`) — a standard `mcpServers` JSON file,
    the same shape Claude Desktop uses. Filesystem, GitHub, Postgres, whatever
    speaks stdio MCP.
-3. **Adobe apps, if installed** — After Effects, Premiere Pro, Photoshop,
+3. **Blender, if installed** — the free community `mcp-for-blender` addon
+   and server, run via `uvx`. The installer installs uv if needed, installs
+   and enables the addon, and registers the server. Proven Dec 14, 2026
+   (built and textured a full scene live in the open app). One manual click
+   per Blender session remains: N panel → MCP for Blender → Connect.
+4. **Adobe apps, if installed** — After Effects, Premiere Pro, Photoshop,
    Illustrator, InDesign get the free, MIT-licensed community MCP servers
    from zachshallbetter/adobe-mcp. Adobe's own local MCP is private beta in
    early 2027 and not installable yet.
@@ -79,6 +84,7 @@ Useful options:
 | `--mode headless\|live\|both` | Which entries to register (default: both). `live` is the viewable/realtime mode — the app window is open and you watch edits happen; `realtime` and `viewable` are accepted as aliases for `live`. `headless` registers headless entries only (no live entries, no Live launchers). |
 | `--servers-file FILE` | Register every server in a standard `mcpServers` JSON file (any MCP server, not just ArtCraft — see below). Works alone or with the apps. |
 | `--no-adobe` | Skip the Adobe leg (Adobe apps are detected and connected by default when installed — see below) |
+| `--no-blender` | Skip the Blender leg (Blender is detected and connected by default when installed) |
 | `--dry-run` | Print every planned action, change nothing |
 | `--force` | Re-download and reinstall the CLI even if one is already installed |
 | `--yes` | Don't ask before running the Claude Code commands |
@@ -146,6 +152,23 @@ Every server in the file is registered with the same clients. A generic server
 is one entry — no headless/live split, so `--mode` does not apply to it. Bad
 entries are skipped with an error and never block the others. Works alone or
 together with the apps. Names must not clash with an installed `*Craft.app`.
+
+## Blender
+
+If `Blender.app` is in `/Applications`, the installer connects it via the
+free community [mcp-for-blender](https://github.com/ahujasid/blender-mcp)
+addon + server: installs `uv` if missing, runs
+`uvx mcp-for-blender install-addon`, enables the addon in Blender's
+preferences, and registers `uvx mcp-for-blender` with every client.
+Proven Dec 14, 2026 on Blender 5.3.1.
+
+Each Blender session, one click is still yours: open Blender, press **N**,
+**MCP for Blender → Connect**. Edits then happen live in the open window.
+Note the server also ships paid generator tools (`generate_3d`,
+`generate_image`, …) — registering spends nothing, but block them in the
+bridge panel's "Tools Muse must never use" list if you want them off.
+
+`--no-blender` skips this leg entirely.
 
 ## Adobe apps
 
