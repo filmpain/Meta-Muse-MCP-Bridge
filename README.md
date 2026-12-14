@@ -1,6 +1,8 @@
 # Muse Bridge
 
-Lets Muse control apps on your computer (for example DaVinci Resolve) over a private, token-protected connection.
+Lets Muse control apps on your computer over a private, token-protected connection — **any app with an MCP server**. If an app speaks MCP, the bridge can connect it: free editors, 3D tools, pro apps, or a server you wrote yourself.
+
+The free apps are the headline. **ArtCraft** (EffectCraft, PhotoCraft, FilmCraft, SoundCraft — free, open-source, agent-ready editors) and **Blender** connect at no cost and no paywall, and Muse drives them live in the open window while you watch. Pro apps work too — After Effects, and DaVinci Resolve Studio (Resolve's MCP needs the paid Studio edition; the free edition has no MCP route).
 
 Muse Bridge is an independent, unofficial project. It is not made, endorsed or supported by Muse, Blackmagic Design or Tailscale.
 
@@ -13,11 +15,12 @@ Muse Bridge is an independent, unofficial project. It is not made, endorsed or s
 
 Proven on one Mac (Apple silicon), December 2026:
 
-- **DaVinci Resolve Studio** — native MCP plus the community vision leg
+- **ArtCraft apps (free)** — EffectCraft, PhotoCraft, FilmCraft and SoundCraft, each headless *and* live in the visible app window
+- **Blender (free)** — via the community `mcp-for-blender` addon; built and textured a full scene live in the open app (December 14, 2026)
+- **Any MCP server** — the bridge connects any stdio MCP server you point it at; the installer registers whole `mcpServers` files
 - **After Effects** — via the community `@kumoproductions/mcp-aftereffects` server
-- **ArtCraft apps** — EffectCraft, PhotoCraft, FilmCraft and SoundCraft, each headless *and* live in the visible app window
-- **Blender** — via the community `mcp-for-blender` addon; built and textured a full scene live in the open app (December 14, 2026)
-- **One-click installer** ([`mcp-installer/`](mcp-installer/README.md), v1.4.0) that connects ArtCraft apps, Adobe apps, or any stdio MCP server
+- **DaVinci Resolve Studio** — native MCP plus the community vision leg (Studio edition required for MCP access; free Resolve cannot connect)
+- **One-click installer** ([`mcp-installer/`](mcp-installer/README.md), v1.5.0) that auto-detects and connects ArtCraft apps, Blender, Adobe apps, or any stdio MCP server
 
 Not yet proven:
 
