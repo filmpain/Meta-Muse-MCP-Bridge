@@ -158,3 +158,18 @@ step 2 to put it back.
   Gatekeeper de-quarantine on a real binary, the real bridge restart, and
   live-mode behavior in FilmCraft/SoundCraft windows. That is what steps 2–3
   above are for.
+
+## Blender leg (v1.5.0, added Dec 14, 2026)
+
+- Dry-run with Blender installed: expect "Blender detected", planned uv
+  check, `install-addon`, headless addon-enable, and registration lines;
+  nothing changed on disk.
+- Real run on a Mac with Blender but no addon: uv present or installed,
+  addon appears enabled in Blender > Preferences > Add-ons ("MCP for
+  Blender"), `Blender` entry in bridge servers.json
+  (`~/.local/bin/uvx mcp-for-blender`), bridge restarted.
+- In Blender: N panel > MCP for Blender > Connect, then from Muse:
+  list-tools on the Blender entry and a scene read. Pass = live scene
+  returned. (Proven manually Dec 14, 2026 before the leg was automated;
+  the automated path itself still needs one fresh-Mac run.)
+- `--no-blender` run: no Blender lines at all.
