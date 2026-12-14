@@ -255,8 +255,8 @@ const store = {
 const GUIDE = [
   { id: "need", title: "Check you have what you need", manual: "I have all of these",
     body: `<ul>
-      <li><b>This computer</b> (Mac or Windows), switched on and awake whenever Muse is working.</li>
-      <li><b>The app you want Muse to control</b>, installed here. For example DaVinci Resolve Studio.</li>
+      <li><b>This computer</b> (an Apple silicon Mac — Muse is not on Windows or Intel Macs yet), switched on and awake whenever Muse is working.</li>
+      <li><b>The apps you want Muse to control</b>, installed here — any app with an MCP server. The free ArtCraft editors and Blender connect at no cost; After Effects and DaVinci Resolve Studio work too (Resolve needs the Studio edition).</li>
       <li><b>A Muse account</b> where you can add connectors.</li>
       <li><b>A Tailscale account.</b> It is free for personal use and is the private link between Muse and this computer.</li>
       <li><b>An internet connection.</b></li></ul>` },
@@ -278,8 +278,9 @@ const GUIDE = [
     auto: s => s.servers.some(a => a.command && !a.disabled),
     body: `<ul>
       <li>Apps are listed under <b>Apps</b> below. An app is ready when it does not say "No program set".</li>
-      <li><b>DaVinci Resolve Studio on a Mac</b> is already filled in. In Resolve, open Preferences, System, General and set <b>External scripting using</b> to <b>Local</b>, and keep Resolve open.</li>
-      <li>For any other app, click <b>Add an app</b> and enter the path to that app's MCP server program. The app's own instructions will tell you where it is.</li>
+      <li><b>Easiest:</b> run the one-click installer (mcp-installer in this repo). It auto-detects the free ArtCraft editors, Blender and Adobe apps and connects them for you.</li>
+      <li><b>DaVinci Resolve Studio on a Mac</b> is already filled in. In Resolve, open Preferences, System, General and set <b>External scripting using</b> to <b>Local</b>, and keep Resolve open. (Free Resolve has no MCP route.)</li>
+      <li>For any other app with an MCP server, click <b>Add an app</b> and enter the path to that app's MCP server program. The app's own instructions will tell you where it is.</li>
       <li>To stop Muse ever using a risky tool, list it under "Tools Muse must never use".</li></ul>` },
   { id: "start", title: "Start the bridge", auto: s => s.status.state !== "down" && s.status.remote,
     hint: s => s.status.state === "down" ? "" : s.status.remote ? "Running at " + s.status.base
