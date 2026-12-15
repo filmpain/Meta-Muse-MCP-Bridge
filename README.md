@@ -1,6 +1,6 @@
 # Muse Bridge
 
-Lets Muse control apps on your computer (for example DaVinci Resolve) over a private, token-protected connection. Works on macOS and Windows.
+Lets Muse control apps on your computer over a private, token-protected connection — free apps first: the ArtCraft editors and Blender connect at no cost, and any app with an MCP server can connect. After Effects works too, and DaVinci Resolve works with the paid Studio edition (its MCP access is Studio-only).
 
 Muse Bridge is an independent, unofficial project. It is not made, endorsed or supported by Muse, Blackmagic Design or Tailscale.
 
@@ -10,10 +10,12 @@ Muse Bridge is an independent, unofficial project. It is not made, endorsed or s
 
 Proven on one Mac (Apple silicon), December 2026:
 
-- **DaVinci Resolve Studio** — native MCP plus the community vision leg
+- **ArtCraft apps (free)** — EffectCraft, PhotoCraft, FilmCraft and SoundCraft, each headless *and* live in the visible app window
+- **Blender (free)** — via the community mcp-for-blender server
+- **Any stdio MCP server** — add it in the panel or through the installer
 - **After Effects** — via the community `@kumoproductions/mcp-aftereffects` server
-- **ArtCraft apps** — EffectCraft, PhotoCraft, FilmCraft and SoundCraft, each headless *and* live in the visible app window
-- **One-click installer** ([`mcp-installer/`](mcp-installer/README.md), v1.4.0) that connects ArtCraft apps, Adobe apps, or any stdio MCP server
+- **DaVinci Resolve Studio (paid)** — native MCP plus the community vision leg; MCP access requires the Studio edition, free Resolve has no route
+- **One-click installer** ([`mcp-installer/`](mcp-installer/README.md), v1.4.0) that connects ArtCraft apps, Blender, Adobe apps, or any stdio MCP server
 
 Not yet proven:
 
@@ -40,7 +42,7 @@ Muse Bridge lets a remote AI agent operate software on your computer. Treat it a
 
 - A Mac or Windows PC, switched on and awake whenever Muse is working
 
-- The app you want Muse to control, installed on that computer
+- The app you want Muse to control, installed on that computer — free options include the ArtCraft editors and Blender; DaVinci Resolve needs the paid Studio edition for MCP
 
 - A Muse account where you can add connectors
 
@@ -107,11 +109,11 @@ Install Muse Bridge for me so you can control apps on my computer.
 
 Use the public repo https://github.com/filmpain/Meta-Muse-MCP-Bridge and read its README first. Then guide me step by step, doing everything you can yourself. If you are running in my browser and cannot access my computer directly, give me one exact local step at a time (what to download, click, or paste into Terminal), wait for me to confirm or send a screenshot, and never pretend you did a local step yourself. Ask me only for the clicks, sign-ins and approvals only I can do:
 
-1. Ask me my computer type (Mac or Windows) and which of these I have installed, unless you can check directly: DaVinci Resolve Studio, After Effects, and any ArtCraft apps (EffectCraft, PhotoCraft, FilmCraft, SoundCraft).
+1. Ask me my computer type (Mac or Windows) and which of these I have installed, unless you can check directly: any ArtCraft apps (EffectCraft, PhotoCraft, FilmCraft, SoundCraft), Blender, After Effects, and DaVinci Resolve Studio (paid edition — free Resolve has no MCP route).
 2. Have me download the repo ZIP, unzip it, and open Muse Bridge (Muse Bridge.command on Mac, Muse Bridge.bat on Windows). Walk me through the Getting started checklist in the panel.
 3. Tailscale is required for you to reach my computer: help me install it, sign in, approve your Muse device on my Tailscale network, and approve sharing (Serve/HTTPS) if asked.
 4. On a Mac, run the one-click installer from mcp-installer/ in the repo yourself if you can access my computer; otherwise give me the exact one-line command from mcp-installer/README.md to paste into Terminal and wait for its output to connect my ArtCraft and Adobe apps headless + live. On Windows, add my apps manually in the panel instead.
-5. For DaVinci Resolve Studio, remind me to set Preferences > System > General > External scripting using to Local, and keep Resolve's run_script_unsafe tool blocked.
+5. Only if I have DaVinci Resolve Studio (the paid edition), remind me to set Preferences > System > General > External scripting using to Local, and keep Resolve's run_script_unsafe tool blocked.
 6. Give me each connected app's address to add as a connector, and have me paste the bridge token only into Muse's secure token field — never ask me to paste the token, a password, or a sign-in code into chat.
 7. Verify every app yourself: list its tools through the bridge, and for live entries confirm the visible app window responds (screenshot where the app supports it). Report exactly what passed and what did not — do not claim an app works from a config entry alone.
 8. Use a test project first. Ask before downloading anything, editing any config, restarting the bridge, or changing anything in my apps. Back up configs before editing them.
@@ -121,9 +123,9 @@ Stop and tell me plainly if a step fails, with the exact error and the next thin
 
 ## Adding apps
 
-DaVinci Resolve Studio on a Mac is filled in already. In Resolve, set **Preferences > System > General > External scripting using** to **Local**, and keep Resolve open. (Resolve's free edition has no MCP route; Studio is required.)
+ArtCraft, Blender and Adobe apps are easiest through the [one-click installer](mcp-installer/README.md) above.
 
-ArtCraft and Adobe apps are easiest through the [one-click installer](mcp-installer/README.md) above.
+DaVinci Resolve is also supported, but only the **paid Studio edition** — MCP access is Studio-only and free Resolve has no route. Resolve Studio on a Mac is filled in already; set **Preferences > System > General > External scripting using** to **Local**, and keep Resolve open.
 
 For any other app, click **Add an app** in the panel and enter:
 
@@ -151,10 +153,11 @@ Save, then restart the bridge. Each connected app gets its own address to add in
 flowchart LR
     Muse["Muse (cloud)"] -->|"HTTPS + bearer token<br/>inside your Tailscale network"| Serve["Tailscale Serve"]
     Serve --> Proxy["mcp-proxy on 127.0.0.1<br/>(Muse Bridge)"]
-    Proxy --> Resolve["DaVinci Resolve"]
-    Proxy --> AE["After Effects"]
-    Proxy --> Craft["ArtCraft apps<br/>headless + live"]
+    Proxy --> Craft["ArtCraft apps (free)<br/>headless + live"]
+    Proxy --> Blender["Blender (free)"]
     Proxy --> Other["Any stdio MCP server"]
+    Proxy --> AE["After Effects"]
+    Proxy --> Resolve["DaVinci Resolve Studio (paid)"]
 ```
 
 Muse Bridge is one Python script (`bridge.py`) plus a control panel page (`panel.html`).
