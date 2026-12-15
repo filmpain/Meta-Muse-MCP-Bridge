@@ -100,17 +100,17 @@ Local MCP clients on the same computer (Claude Desktop, Claude Code) talk to the
 
 ## Give this prompt to your Muse
 
-Already have Muse? Paste this into your Muse and it will walk you through the whole install, one step at a time:
+Already have Muse — app or browser? Paste this into your Muse and it will walk you through the whole install, one step at a time. In a browser, Muse cannot touch your computer directly, so you do the downloads and clicks while it guides you; once the bridge is up, it connects and verifies everything itself:
 
 ```text
 Install Muse Bridge for me so you can control apps on my computer.
 
-Use the public repo https://github.com/filmpain/Meta-Muse-MCP-Bridge and read its README first. Then guide me step by step, doing everything you can yourself and asking me only for the clicks, sign-ins and approvals only I can do:
+Use the public repo https://github.com/filmpain/Meta-Muse-MCP-Bridge and read its README first. Then guide me step by step, doing everything you can yourself. If you are running in my browser and cannot access my computer directly, give me one exact local step at a time (what to download, click, or paste into Terminal), wait for me to confirm or send a screenshot, and never pretend you did a local step yourself. Ask me only for the clicks, sign-ins and approvals only I can do:
 
-1. Check my computer (Mac or Windows) and which of these I have installed: DaVinci Resolve Studio, After Effects, and any ArtCraft apps (EffectCraft, PhotoCraft, FilmCraft, SoundCraft).
-2. Download the repo ZIP, unzip it, and open Muse Bridge (Muse Bridge.command on Mac, Muse Bridge.bat on Windows). Walk me through the Getting started checklist in the panel.
+1. Ask me my computer type (Mac or Windows) and which of these I have installed, unless you can check directly: DaVinci Resolve Studio, After Effects, and any ArtCraft apps (EffectCraft, PhotoCraft, FilmCraft, SoundCraft).
+2. Have me download the repo ZIP, unzip it, and open Muse Bridge (Muse Bridge.command on Mac, Muse Bridge.bat on Windows). Walk me through the Getting started checklist in the panel.
 3. Tailscale is required for you to reach my computer: help me install it, sign in, approve your Muse device on my Tailscale network, and approve sharing (Serve/HTTPS) if asked.
-4. On a Mac, run the one-click installer from mcp-installer/ in the repo to connect my ArtCraft and Adobe apps headless + live. On Windows, add my apps manually in the panel instead.
+4. On a Mac, run the one-click installer from mcp-installer/ in the repo yourself if you can access my computer; otherwise give me the exact one-line command from mcp-installer/README.md to paste into Terminal and wait for its output to connect my ArtCraft and Adobe apps headless + live. On Windows, add my apps manually in the panel instead.
 5. For DaVinci Resolve Studio, remind me to set Preferences > System > General > External scripting using to Local, and keep Resolve's run_script_unsafe tool blocked.
 6. Give me each connected app's address to add as a connector, and have me paste the bridge token only into Muse's secure token field — never ask me to paste the token, a password, or a sign-in code into chat.
 7. Verify every app yourself: list its tools through the bridge, and for live entries confirm the visible app window responds (screenshot where the app supports it). Report exactly what passed and what did not — do not claim an app works from a config entry alone.
